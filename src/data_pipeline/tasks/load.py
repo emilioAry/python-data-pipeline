@@ -2,6 +2,7 @@ from pathlib import Path
 
 from data_pipeline.core.context import PipelineContext
 from data_pipeline.core.task import Task
+from data_pipeline.utils.exceptions import LoadError
 
 
 class LoadTask(Task):
@@ -14,28 +15,38 @@ class LoadTask(Task):
         self.output_path = Path(output_path)
 
     def execute(self) -> None:
-        if self.context.dataframe is None:
-            raise RuntimeError(
-                "Não existem dados transformados para carregar."
+        try:
+            if self.context.dataframe is None:
+                raise LoadError(
+                    "Não existem dados transformados para carregar."
+                )
+
+            if self.context.dataframe.empty:
+                raise LoadError(
+                    "Não existem registros para carregar na Silver."
+                )
+
+            self.output_path.parent.mkdir(
+                parents=True,
+                exist_ok=True,
             )
 
-        if self.context.dataframe.empty:
-            raise ValueError(
-                "Não existem registros para carregar na Silver."
+            self.context.dataframe.to_parquet(
+                self.output_path,
+                index=False,
             )
 
-        self.output_path.parent.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
+            print(f"Carga concluída: {self.output_path}")
 
-        self.context.dataframe.to_parquet(
-            self.output_path,
-            index=False,
-        )
+            print(
+                f"Registros carregados: "
+                f"{len(self.context.dataframe):,}"
+            )
 
-        print(f"Carga concluída: {self.output_path}")
-        print(
-            f"Registros carregados: "
-            f"{len(self.context.dataframe):,}"
-        )
+        except LoadError:
+            raise
+
+        except Exception as error:
+            raise LoadError(
+                "Falha durante a carga dos dados."
+            ) from error

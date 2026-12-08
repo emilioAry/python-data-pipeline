@@ -2,6 +2,7 @@ import pandas as pd
 
 from data_pipeline.core.context import PipelineContext
 from data_pipeline.core.task import Task
+from data_pipeline.utils.exceptions import TransformationError
 
 
 class TransformTask(Task):
@@ -9,36 +10,52 @@ class TransformTask(Task):
         self.context = context
 
     def execute(self) -> None:
-        if self.context.stage_path is None:
-            raise RuntimeError(
-                "O caminho do arquivo Stage não foi definido."
+        try:
+            if self.context.stage_path is None:
+                raise TransformationError(
+                    "O caminho do arquivo Stage não foi definido."
+                )
+
+            df = pd.read_parquet(self.context.stage_path)
+
+            # Padronização dos nomes das colunas
+            df.columns = df.columns.str.strip().str.lower()
+
+            # Conversão para tipos inteiros que permitem valores nulos
+            df["passenger_count"] = (
+                df["passenger_count"].astype("Int64")
             )
 
-        df = pd.read_parquet(self.context.stage_path)
-
-        # Padronização dos nomes das colunas
-        df.columns = df.columns.str.strip().str.lower()
-
-        # Conversão para tipos inteiros que permitem valores nulos
-        df["passenger_count"] = df["passenger_count"].astype("Int64")
-        df["ratecodeid"] = df["ratecodeid"].astype("Int64")
-
-        # Remoção de duplicidades exatas
-        df = df.drop_duplicates()
-
-        # Criação de atributos derivados
-        df["pickup_date"] = df["tpep_pickup_datetime"].dt.date
-
-        df["trip_duration_minutes"] = (
-            (
-                df["tpep_dropoff_datetime"]
-                - df["tpep_pickup_datetime"]
+            df["ratecodeid"] = (
+                df["ratecodeid"].astype("Int64")
             )
-            .dt.total_seconds()
-            / 60
-        ).round(2)
 
-        self.context.dataframe = df
+            # Remoção de duplicidades exatas
+            df = df.drop_duplicates()
 
-        print("Transformação concluída.")
-        print(f"Registros processados: {len(df):,}")
+            # Criação de atributos derivados
+            df["pickup_date"] = (
+                df["tpep_pickup_datetime"].dt.date
+            )
+
+            df["trip_duration_minutes"] = (
+                (
+                    df["tpep_dropoff_datetime"]
+                    - df["tpep_pickup_datetime"]
+                )
+                .dt.total_seconds()
+                / 60
+            ).round(2)
+
+            self.context.dataframe = df
+
+            print("Transformação concluída.")
+            print(f"Registros processados: {len(df):,}")
+
+        except TransformationError:
+            raise
+
+        except Exception as error:
+            raise TransformationError(
+                "Falha durante a transformação dos dados."
+            ) from error

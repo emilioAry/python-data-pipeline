@@ -3,6 +3,7 @@ from pathlib import Path
 from data_pipeline.core.context import PipelineContext
 from data_pipeline.core.task import Task
 from data_pipeline.sources.base import DataSource
+from data_pipeline.utils.exceptions import ExtractionError
 
 
 class ExtractTask(Task):
@@ -23,6 +24,20 @@ class ExtractTask(Task):
             / f"run_id={self.context.run_id}"
         )
 
-        self.context.stage_path = self.source.extract(destination)
+        try:
+            self.context.stage_path = self.source.extract(
+                destination
+            )
 
-        print(f"Extração concluída: {self.context.stage_path}")
+            print(
+                f"Extração concluída: "
+                f"{self.context.stage_path}"
+            )
+
+        except ExtractionError:
+            raise
+
+        except Exception as error:
+            raise ExtractionError(
+                "Falha durante a tarefa de extração."
+            ) from error
