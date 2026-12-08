@@ -36,11 +36,14 @@ class LoadTask(Task):
                 index=False,
             )
 
-            print(f"Carga concluída: {self.output_path}")
+            self.context.logger.info(
+                "Data loaded successfully: %s",
+                self.output_path,
+            )
 
-            print(
-                f"Registros carregados: "
-                f"{len(self.context.dataframe):,}"
+            self.context.logger.info(
+                "Records loaded: %s",
+                f"{len(self.context.dataframe):,}",
             )
 
         except LoadError:

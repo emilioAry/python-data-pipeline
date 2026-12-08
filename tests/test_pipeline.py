@@ -8,6 +8,7 @@ from data_pipeline.sources.parquet_source import ParquetSource
 from data_pipeline.tasks.extract import ExtractTask
 from data_pipeline.tasks.transform import TransformTask
 from data_pipeline.tasks.load import LoadTask
+from data_pipeline.utils.logger import configure_logger
 
 
 # Configurações da execução
@@ -26,10 +27,15 @@ source_url = (
 filename = f"{dataset_name}.parquet"
 
 
+# Configuração do logger
+logger = configure_logger(run_id)
+
+
 # Contexto compartilhado
 context = PipelineContext(
     run_id=run_id,
     dataset_name=dataset_name,
+    logger=logger,
 )
 
 
@@ -63,14 +69,8 @@ pipeline = Pipeline(
         extract_task,
         transform_task,
         load_task,
-    ]
+    ],
+    logger=logger,
 )
 
 pipeline.run()
-
-
-# Resultado da execução
-print("\nExecução finalizada.")
-print(f"Run ID: {context.run_id}")
-print(f"Arquivo Stage: {context.stage_path}")
-print(f"Arquivo Silver: {load_task.output_path}")

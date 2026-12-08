@@ -49,8 +49,11 @@ class TransformTask(Task):
 
             self.context.dataframe = df
 
-            print("Transformação concluída.")
-            print(f"Registros processados: {len(df):,}")
+            self.context.logger.info("Transformation completed")
+            self.context.logger.info(
+                "Records processed: %s",
+                f"{len(df):,}",
+            )
 
         except TransformationError:
             raise

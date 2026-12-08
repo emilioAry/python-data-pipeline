@@ -29,9 +29,9 @@ class ExtractTask(Task):
                 destination
             )
 
-            print(
-                f"Extração concluída: "
-                f"{self.context.stage_path}"
+            self.context.logger.info(
+                "Extracted file: %s",
+                self.context.stage_path,
             )
 
         except ExtractionError:
