@@ -3,12 +3,14 @@ import pandas as pd
 from data_pipeline.core.context import PipelineContext
 from data_pipeline.core.task import Task
 from data_pipeline.utils.exceptions import TransformationError
+from data_pipeline.utils.decorators import log_execution_time
 
 
 class TransformTask(Task):
     def __init__(self, context: PipelineContext) -> None:
         self.context = context
 
+    @log_execution_time
     def execute(self) -> None:
         try:
             if self.context.stage_path is None:

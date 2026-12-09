@@ -3,6 +3,7 @@ from pathlib import Path
 from data_pipeline.core.context import PipelineContext
 from data_pipeline.core.task import Task
 from data_pipeline.utils.exceptions import LoadError
+from data_pipeline.utils.decorators import log_execution_time
 
 
 class LoadTask(Task):
@@ -14,6 +15,7 @@ class LoadTask(Task):
         self.context = context
         self.output_path = Path(output_path)
 
+    @log_execution_time
     def execute(self) -> None:
         try:
             if self.context.dataframe is None:

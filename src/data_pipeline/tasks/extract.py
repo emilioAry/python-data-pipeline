@@ -4,6 +4,7 @@ from data_pipeline.core.context import PipelineContext
 from data_pipeline.core.task import Task
 from data_pipeline.sources.base import DataSource
 from data_pipeline.utils.exceptions import ExtractionError
+from data_pipeline.utils.decorators import log_execution_time
 
 
 class ExtractTask(Task):
@@ -17,6 +18,7 @@ class ExtractTask(Task):
         self.stage_root = Path(stage_root)
         self.context = context
 
+    @log_execution_time
     def execute(self) -> None:
         destination = (
             self.stage_root
