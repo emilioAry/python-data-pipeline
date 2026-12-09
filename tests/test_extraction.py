@@ -1,33 +1,38 @@
-from datetime import datetime
+import logging
 from pathlib import Path
-from uuid import uuid4
 
-from data_pipeline.core.pipeline import Pipeline
-from data_pipeline.sources.parquet_source import ParquetSource
+from data_pipeline.core.context import PipelineContext
 from data_pipeline.tasks.extract import ExtractTask
 
 
-run_id = (
-    datetime.now().strftime("%Y%m%d_%H%M%S")
-    + "_"
-    + uuid4().hex[:8]
-)
+class FakeSource:
+    def extract(self, destination: Path) -> Path:
+        destination.mkdir(parents=True, exist_ok=True)
 
-source = ParquetSource(
-    url="https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2026-08.parquet",
-    filename="yellow_tripdata_2026-08.parquet"
-)
+        file_path = destination / "test.parquet"
+        file_path.touch()
 
-extract_task = ExtractTask(
-    source=source,
-    stage_root=Path("data/stage"),
-    dataset_name="yellow_tripdata_2026-08",
-    run_id=run_id
-)
+        return file_path
 
-pipeline = Pipeline(tasks=[extract_task])
 
-pipeline.run()
+def test_extraction():
+    context = PipelineContext(
+        run_id="test_run",
+        dataset_name="test_dataset",
+        logger=logging.LoggerAdapter(
+            logging.getLogger("test_extraction"),
+            {"run_id": "test_run"},
+        ),
+    )
 
-print(f"Run ID: {run_id}")
-print(f"Arquivo gerado: {extract_task.output_path}")
+    task = ExtractTask(
+        source=FakeSource(),
+        stage_root=Path("data/stage"),
+        context=context,
+    )
+
+    task.execute()
+
+    assert context.stage_path is not None
+    assert context.stage_path.exists()
+    assert context.stage_path.name == "test.parquet"
